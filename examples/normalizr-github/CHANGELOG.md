@@ -1,5 +1,13 @@
 # normalizr-github-example
 
+## 0.1.56
+
+### Patch Changes
+
+- Updated dependencies [[`1f34136`](https://github.com/reactive/data-client/commit/1f34136f1d0902ee5456089f2d2f9f35c9f4a758), [`869f28f`](https://github.com/reactive/data-client/commit/869f28fc651ca5e8b0f935089fc0b8d8ce8585cb)]:
+  - @data-client/endpoint@1.0.0
+  - @data-client/normalizr@1.0.0
+
 ## 0.1.55
 
 ### Patch Changes

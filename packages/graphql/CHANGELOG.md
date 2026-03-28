@@ -1,5 +1,12 @@
 # @data-client/graphql
 
+## 1.0.0
+
+### Patch Changes
+
+- Updated dependencies [[`1f34136`](https://github.com/reactive/data-client/commit/1f34136f1d0902ee5456089f2d2f9f35c9f4a758)]:
+  - @data-client/endpoint@1.0.0
+
 ## 0.15.7
 
 ### Patch Changes

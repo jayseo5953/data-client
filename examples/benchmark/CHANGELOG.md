@@ -1,5 +1,14 @@
 # example-benchmark
 
+## 0.4.81
+
+### Patch Changes
+
+- Updated dependencies [[`1f34136`](https://github.com/reactive/data-client/commit/1f34136f1d0902ee5456089f2d2f9f35c9f4a758), [`869f28f`](https://github.com/reactive/data-client/commit/869f28fc651ca5e8b0f935089fc0b8d8ce8585cb), [`0e0ff1a`](https://github.com/reactive/data-client/commit/0e0ff1ab49b1a58477b07dba3dfc73df6d4af3f5)]:
+  - @data-client/endpoint@1.0.0
+  - @data-client/normalizr@1.0.0
+  - @data-client/core@1.0.0
+
 ## 0.4.80
 
 ### Patch Changes
