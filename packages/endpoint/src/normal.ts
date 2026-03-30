@@ -59,7 +59,9 @@ export type NormalizeReturnType<T> =
   T extends (...args: any) => infer R ? R : never;
 
 export type Denormalize<S> =
-  S extends { createIfValid: any; pk: any; key: string; prototype: infer U } ? U
+  S extends { schema: infer Inner; detectCycles?: boolean; entityDepth?: number }
+    ? Denormalize<Inner>
+  : S extends { createIfValid: any; pk: any; key: string; prototype: infer U } ? U
   : S extends RecordClass ? AbstractInstanceType<S>
   : S extends { denormalize: (...args: any) => any } ?
     ReturnType<S['denormalize']>
@@ -69,7 +71,9 @@ export type Denormalize<S> =
   : S;
 
 export type DenormalizeNullable<S> =
-  S extends (
+  S extends { schema: infer Inner; detectCycles?: boolean; entityDepth?: number }
+    ? DenormalizeNullable<Inner>
+  : S extends (
     { createIfValid: any; pk: any; key: string; prototype: any; schema: any }
   ) ?
     DenormalizeNullableNestedSchema<S> | undefined
@@ -82,7 +86,9 @@ export type DenormalizeNullable<S> =
   : S;
 
 export type Normalize<S> =
-  S extends { createIfValid: any; pk: any; key: string; prototype: {} } ? string
+  S extends { schema: infer Inner; detectCycles?: boolean; entityDepth?: number }
+    ? Normalize<Inner>
+  : S extends { createIfValid: any; pk: any; key: string; prototype: {} } ? string
   : S extends RecordClass ? NormalizeObject<S['schema']>
   : S extends { normalize: (...args: any) => any } ?
     NormalizeReturnType<S['normalize']>
@@ -92,7 +98,9 @@ export type Normalize<S> =
   : S;
 
 export type NormalizeNullable<S> =
-  S extends { createIfValid: any; pk: any; key: string; prototype: {} } ?
+  S extends { schema: infer Inner; detectCycles?: boolean; entityDepth?: number }
+    ? NormalizeNullable<Inner>
+  : S extends { createIfValid: any; pk: any; key: string; prototype: {} } ?
     string | undefined
   : S extends RecordClass ? NormalizedNullableObject<S['schema']>
   : S extends { _normalizeNullable: (...args: any) => any } ?

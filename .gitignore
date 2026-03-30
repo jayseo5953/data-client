@@ -74,3 +74,4 @@ typings/
 **/tsconfig*.tsbuildinfo
 
 /codemods
+docs/repro-data/

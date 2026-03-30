@@ -102,13 +102,45 @@ const getUnvisit = (
   cache: Cache,
   args: readonly any[],
 ) => {
+  let depth = 0;
+  let fieldDepthBase: number | undefined;
+  let fieldDepthLimit: number | undefined;
+  let cycleAncestors: Set<string> | undefined;
+
   // we don't inline this as making this function too big inhibits v8's JIT
   const unvisitEntity = getUnvisitEntity(getEntity, cache, args, unvisit);
-  function unvisit(schema: any, input: any): any {
+  function unvisit(
+    schema: any,
+    input: any,
+    fieldConfig?: { entityDepth?: number; detectCycles?: boolean },
+  ): any {
     if (!schema) return input;
 
     if (input === null || input === undefined) {
       return input;
+    }
+
+    // Per-field config: save previous state, set new limits, recurse, restore
+    // Only set if not already active — nested entities with the same config
+    // should inherit the outer limit, not reset it
+    if (fieldConfig !== undefined) {
+      const prevLimit = fieldDepthLimit;
+      const prevBase = fieldDepthBase;
+      const prevCycleAncestors = cycleAncestors;
+
+      if (fieldConfig.entityDepth !== undefined && fieldDepthLimit === undefined) {
+        fieldDepthBase = depth;
+        fieldDepthLimit = fieldConfig.entityDepth;
+      }
+      if (fieldConfig.detectCycles && cycleAncestors === undefined) {
+        cycleAncestors = new Set<string>();
+      }
+
+      const result = unvisit(schema, input);
+      fieldDepthLimit = prevLimit;
+      fieldDepthBase = prevBase;
+      cycleAncestors = prevCycleAncestors;
+      return result;
     }
 
     if (typeof schema.denormalize !== 'function') {
@@ -125,7 +157,29 @@ const getUnvisit = (
       }
     } else {
       if (isEntity(schema)) {
-        return unvisitEntity(schema, input);
+        const shouldLimit =
+          (cycleAncestors !== undefined && cycleAncestors.has(schema.key)) ||
+          (fieldDepthLimit !== undefined &&
+            depth - fieldDepthBase! >= fieldDepthLimit);
+
+        if (shouldLimit) {
+          // Read from cache if a fully resolved version exists, but don't write
+          // depth-limited copies to cache — avoids poisoning the cache with
+          // shallow versions that would be served to top-level consumers
+          return depthLimitEntity(getEntity, cache, schema, input, args);
+        }
+
+        // Track ancestor type for cycle detection
+        const addedToAncestors =
+          cycleAncestors !== undefined && !cycleAncestors.has(schema.key);
+        if (addedToAncestors) cycleAncestors!.add(schema.key);
+
+        depth++;
+        const result = unvisitEntity(schema, input);
+        depth--;
+
+        if (addedToAncestors) cycleAncestors!.delete(schema.key);
+        return result;
       }
 
       return schema.denormalize(input, args, unvisit);
@@ -142,3 +196,28 @@ const getUnvisit = (
   };
 };
 export default getUnvisit;
+
+/** At depth limit: return cached entity if available, otherwise create shallow copy without caching */
+function depthLimitEntity(
+  getEntity: DenormGetEntity,
+  cache: Cache,
+  schema: EntityInterface,
+  input: any,
+  args: readonly any[],
+): object | undefined | typeof INVALID {
+  const inputIsId = typeof input !== 'object';
+  const entity = inputIsId ? getEntity({ key: schema.key, pk: input }) : input;
+  if (typeof entity !== 'object' || entity === null) return entity as any;
+
+  let pk: string | number | undefined =
+    inputIsId ? input : (schema.pk(entity, undefined, undefined, args) as any);
+  if (pk !== undefined && pk !== '' && pk !== 'undefined') {
+    if (typeof pk !== 'string') pk = `${pk}`;
+    // Check cache for a previously fully resolved version
+    const cached = cache.getEntity(pk, schema, entity, () => {});
+    if (cached !== undefined) return cached;
+  }
+
+  // No cached version — create a shallow copy without caching it
+  return schema.createIfValid(entity) ?? INVALID;
+}
